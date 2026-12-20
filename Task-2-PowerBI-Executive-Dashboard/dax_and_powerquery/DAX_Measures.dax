@@ -1,0 +1,188 @@
+-- ============================================================================
+-- Datheon Data Analytics Internship — Task 2
+-- Interactive Power BI Executive Sales & Profit Dashboard
+-- File: DAX_Measures.dax
+-- Dataset: Superstore Retail Sales (Star Schema: Fact_Orders, Dim_Customer,
+--          Dim_Product, Dim_Date, Dim_Region)
+-- ============================================================================
+
+-- ----------------------------------------------------------------------------
+-- 1. CORE KPI MEASURES
+-- ----------------------------------------------------------------------------
+
+Total Sales =
+SUM( Fact_Orders[Sales] )
+
+Total Profit =
+SUM( Fact_Orders[Profit] )
+
+Total Quantity =
+SUM( Fact_Orders[Quantity] )
+
+Total Orders =
+DISTINCTCOUNT( Fact_Orders[Order ID] )
+
+Total Order Lines =
+COUNTROWS( Fact_Orders )
+
+Profit Margin % =
+DIVIDE( [Total Profit], [Total Sales], 0 )
+
+Average Order Value (AOV) =
+DIVIDE( [Total Sales], [Total Orders], 0 )
+
+Average Profit per Order =
+DIVIDE( [Total Profit], [Total Orders], 0 )
+
+Average Discount % =
+AVERAGE( Fact_Orders[Discount] )
+
+Sales Weighted Discount % =
+DIVIDE(
+    SUMX( Fact_Orders, Fact_Orders[Sales] * Fact_Orders[Discount] ),
+    [Total Sales],
+    0
+)
+
+Average Shipping Days =
+AVERAGE( Fact_Orders[Shipping Days] )
+
+
+-- ----------------------------------------------------------------------------
+-- 2. TIME INTELLIGENCE & GROWTH MEASURES (Requires Dim_Date marked as Date Table)
+-- ----------------------------------------------------------------------------
+
+PY Sales =
+CALCULATE(
+    [Total Sales],
+    SAMEPERIODLASTYEAR( Dim_Date[Date] )
+)
+
+PY Profit =
+CALCULATE(
+    [Total Profit],
+    SAMEPERIODLASTYEAR( Dim_Date[Date] )
+)
+
+PY Orders =
+CALCULATE(
+    [Total Orders],
+    SAMEPERIODLASTYEAR( Dim_Date[Date] )
+)
+
+YoY Sales Growth =
+[Total Sales] - [PY Sales]
+
+YoY Sales Growth % =
+DIVIDE( [Total Sales] - [PY Sales], [PY Sales], BLANK() )
+
+YoY Profit Growth % =
+DIVIDE( [Total Profit] - [PY Profit], [PY Profit], BLANK() )
+
+YoY Orders Growth % =
+DIVIDE( [Total Orders] - [PY Orders], [PY Orders], BLANK() )
+
+YTD Sales =
+TOTALYTD( [Total Sales], Dim_Date[Date] )
+
+YTD Profit =
+TOTALYTD( [Total Profit], Dim_Date[Date] )
+
+MoM Sales Growth % =
+VAR CurrentMonthSales = [Total Sales]
+VAR PrevMonthSales =
+    CALCULATE( [Total Sales], DATEADD( Dim_Date[Date], -1, MONTH ) )
+RETURN
+    DIVIDE( CurrentMonthSales - PrevMonthSales, PrevMonthSales, BLANK() )
+
+Rolling 3M Sales =
+CALCULATE(
+    [Total Sales],
+    DATESINPERIOD(
+        Dim_Date[Date],
+        MAX( Dim_Date[Date] ),
+        -3,
+        MONTH
+    )
+)
+
+
+-- ----------------------------------------------------------------------------
+-- 3. RETURN & RISK ANALYTICS (Using Appended Returns Table)
+-- ----------------------------------------------------------------------------
+
+Returned Orders =
+CALCULATE(
+    DISTINCTCOUNT( Fact_Orders[Order ID] ),
+    Fact_Orders[Is Returned] = "Yes"
+)
+
+Return Rate % =
+DIVIDE( [Returned Orders], [Total Orders], 0 )
+
+Returned Sales =
+CALCULATE(
+    [Total Sales],
+    Fact_Orders[Is Returned] = "Yes"
+)
+
+Loss-Making Order Lines =
+CALCULATE(
+    COUNTROWS( Fact_Orders ),
+    Fact_Orders[Profit] < 0
+)
+
+Loss-Making Rate % =
+DIVIDE( [Loss-Making Order Lines], [Total Order Lines], 0 )
+
+Total Loss Value =
+CALCULATE(
+    SUM( Fact_Orders[Profit] ),
+    Fact_Orders[Profit] < 0
+)
+
+
+-- ----------------------------------------------------------------------------
+-- 4. SHARE, RANKING & DYNAMIC VISUAL HELPERS
+-- ----------------------------------------------------------------------------
+
+% of Total Sales =
+DIVIDE(
+    [Total Sales],
+    CALCULATE( [Total Sales], ALLSELECTED( Fact_Orders ) ),
+    0
+)
+
+% of Total Profit =
+DIVIDE(
+    [Total Profit],
+    CALCULATE( [Total Profit], ALLSELECTED( Fact_Orders ) ),
+    0
+)
+
+Sub-Category Sales Rank =
+RANKX(
+    ALLSELECTED( Dim_Product[Sub-Category] ),
+    [Total Sales],
+    ,
+    DESC,
+    DENSE
+)
+
+Profit Status Color =
+SWITCH(
+    TRUE(),
+    [Profit Margin %] >= 0.15, "#1B8A5A",   -- Strong (Green)
+    [Profit Margin %] >= 0.05, "#E6A817",   -- Moderate (Amber)
+    [Profit Margin %] >= 0.00, "#E07A5F",   -- Thin (Coral)
+    "#C0392B"                               -- Loss-Making (Red)
+)
+
+YoY Sales Arrow Label =
+VAR Growth = [YoY Sales Growth %]
+RETURN
+    IF(
+        ISBLANK( Growth ),
+        "N/A (Base Year)",
+        IF( Growth >= 0, "▲ ", "▼ " ) & FORMAT( Growth, "0.0%" ) & " vs PY"
+    )
