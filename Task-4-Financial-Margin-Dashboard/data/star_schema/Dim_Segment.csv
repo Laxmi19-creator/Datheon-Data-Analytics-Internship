@@ -1,0 +1,26 @@
+SegmentKey,Segment,Country,Region
+1,Channel Partners,Canada,North America
+2,Channel Partners,France,Europe
+3,Channel Partners,Germany,Europe
+4,Channel Partners,Mexico,North America
+5,Channel Partners,United States of America,North America
+6,Enterprise,Canada,North America
+7,Enterprise,France,Europe
+8,Enterprise,Germany,Europe
+9,Enterprise,Mexico,North America
+10,Enterprise,United States of America,North America
+11,Government,Canada,North America
+12,Government,France,Europe
+13,Government,Germany,Europe
+14,Government,Mexico,North America
+15,Government,United States of America,North America
+16,Midmarket,Canada,North America
+17,Midmarket,France,Europe
+18,Midmarket,Germany,Europe
+19,Midmarket,Mexico,North America
+20,Midmarket,United States of America,North America
+21,Small Business,Canada,North America
+22,Small Business,France,Europe
+23,Small Business,Germany,Europe
+24,Small Business,Mexico,North America
+25,Small Business,United States of America,North America

@@ -1,0 +1,197 @@
+// ============================================================================
+// Task 4 — Corporate Financial & Margin Performance Dashboard
+// DAX Measure Library (Star Schema: Fact_Financials, Dim_Segment, Dim_Product,
+// Dim_Date, Budget_Targets)
+// Datheon Data Analytics Internship (DT-2026-BJYYJ)
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// 1. INCOME STATEMENT HIERARCHY (Gross Sales -> Discounts -> Net Sales -> COGS -> Profit)
+// ----------------------------------------------------------------------------
+Gross Sales =
+SUM ( Fact_Financials[Gross Sales] )
+
+Total Discounts =
+SUM ( Fact_Financials[Discounts] )
+
+Net Sales =
+SUM ( Fact_Financials[Net Sales] )
+
+Total COGS =
+SUM ( Fact_Financials[COGS] )
+
+Total Profit =
+SUM ( Fact_Financials[Profit] )
+
+Total Units Sold =
+SUM ( Fact_Financials[Units Sold] )
+
+Total Transactions =
+COUNTROWS ( Fact_Financials )
+
+Avg Sale Price =
+DIVIDE ( [Gross Sales], [Total Units Sold], 0 )
+
+Avg Unit COGS =
+DIVIDE ( [Total COGS], [Total Units Sold], 0 )
+
+Loss-Making Transactions =
+CALCULATE (
+    COUNTROWS ( Fact_Financials ),
+    Fact_Financials[Profit] < 0
+)
+
+Total Loss Exposure =
+CALCULATE (
+    [Total Profit],
+    Fact_Financials[Profit] < 0
+)
+
+
+// ----------------------------------------------------------------------------
+// 2. MARGIN, COST & DISCOUNT RATIOS (Core Required Metrics)
+// ----------------------------------------------------------------------------
+Gross Profit % =
+DIVIDE ( [Total Profit], [Net Sales], 0 )
+
+COGS Ratio =
+DIVIDE ( [Total COGS], [Net Sales], 0 )
+
+Discount Rate % =
+DIVIDE ( [Total Discounts], [Gross Sales], 0 )
+
+Revenue Erosion % =
+DIVIDE ( [Total Discounts] + [Total COGS], [Gross Sales], 0 )
+
+Profit Share % =
+DIVIDE (
+    [Total Profit],
+    CALCULATE ( [Total Profit], ALLSELECTED ( Dim_Segment ) ),
+    0
+)
+
+Segment Margin =
+CALCULATE (
+    DIVIDE ( [Total Profit], [Net Sales], 0 ),
+    VALUES ( Dim_Segment[Segment] )
+)
+
+Country Margin =
+CALCULATE (
+    DIVIDE ( [Total Profit], [Net Sales], 0 ),
+    VALUES ( Dim_Segment[Country] )
+)
+
+Product Margin =
+CALCULATE (
+    DIVIDE ( [Total Profit], [Net Sales], 0 ),
+    VALUES ( Dim_Product[Product] )
+)
+
+
+// ----------------------------------------------------------------------------
+// 3. BUDGET VARIANCE ANALYSIS (vs. Illustrative Scenario Benchmark)
+// Note: financial_sample.xlsx contains no native budget column.
+// Budget_Targets.csv provides a clearly labeled synthetic benchmark target.
+// ----------------------------------------------------------------------------
+Budget Net Sales =
+SUM ( Budget_Targets[BudgetNetSales] )
+
+Budget Profit =
+SUM ( Budget_Targets[BudgetProfit] )
+
+Sales Variance $ =
+[Net Sales] - [Budget Net Sales]
+
+Sales Variance % =
+DIVIDE ( [Sales Variance $], [Budget Net Sales], 0 )
+
+Profit Variance $ =
+[Total Profit] - [Budget Profit]
+
+Profit Variance % =
+DIVIDE ( [Profit Variance $], ABS ( [Budget Profit] ), 0 )
+
+Target Margin % =
+DIVIDE ( [Budget Profit], [Budget Net Sales], 0 )
+
+Margin Variance bps =
+( [Gross Profit %] - [Target Margin %] ) * 10000
+
+
+// ----------------------------------------------------------------------------
+// 4. TIME INTELLIGENCE (Requires Dim_Date marked as Date Table)
+// ----------------------------------------------------------------------------
+Net Sales YTD =
+TOTALYTD ( [Net Sales], Dim_Date[Date] )
+
+Profit YTD =
+TOTALYTD ( [Total Profit], Dim_Date[Date] )
+
+Net Sales QTD =
+TOTALQTD ( [Net Sales], Dim_Date[Date] )
+
+Net Sales PY =
+CALCULATE ( [Net Sales], SAMEPERIODLASTYEAR ( Dim_Date[Date] ) )
+
+Profit PY =
+CALCULATE ( [Total Profit], SAMEPERIODLASTYEAR ( Dim_Date[Date] ) )
+
+Net Sales YoY % =
+DIVIDE ( [Net Sales] - [Net Sales PY], [Net Sales PY], 0 )
+
+Profit YoY % =
+DIVIDE ( [Total Profit] - [Profit PY], [Profit PY], 0 )
+
+
+// ----------------------------------------------------------------------------
+// 5. WATERFALL STEP MEASURE (Income Statement Erosion Bridge)
+// Create disconnected table: Waterfall_Steps (StepOrder, StepName)
+// Rows: 1 Gross Sales, 2 Discounts, 3 COGS, 4 Profit
+// ----------------------------------------------------------------------------
+Income Statement Bridge =
+VAR Step = SELECTEDVALUE ( Waterfall_Steps[StepName] )
+RETURN
+    SWITCH (
+        Step,
+        "Gross Sales", [Gross Sales],
+        "Discounts", -1 * [Total Discounts],
+        "COGS", -1 * [Total COGS],
+        "Profit", [Total Profit],
+        BLANK ()
+    )
+
+
+// ----------------------------------------------------------------------------
+// 6. INTERACTIVE WHAT-IF SCENARIO FORECASTING PARAMETERS
+// Create 4 Numeric Range Parameters in Power BI (Modeling -> New Parameter):
+//   - Price Adj %       : -15% to +15% (step 1%, default 0%)
+//   - Volume Growth %   : -20% to +25% (step 1%, default 0%)
+//   - Discount Cut %    :   0% to +50% (step 5%, default 0%)
+//   - COGS Efficiency % : -10% to +15% (step 1%, default 0%)
+// ----------------------------------------------------------------------------
+Price Adj Value = SELECTEDVALUE ( 'Price Adj %'[Price Adj %], 0 )
+Volume Growth Value = SELECTEDVALUE ( 'Volume Growth %'[Volume Growth %], 0 )
+Discount Cut Value = SELECTEDVALUE ( 'Discount Cut %'[Discount Cut %], 0 )
+COGS Efficiency Value = SELECTEDVALUE ( 'COGS Efficiency %'[COGS Efficiency %], 0 )
+
+Scenario Gross Sales =
+[Gross Sales] * ( 1 + [Price Adj Value] ) * ( 1 + [Volume Growth Value] )
+
+Scenario Discounts =
+[Total Discounts] * ( 1 + [Price Adj Value] ) * ( 1 + [Volume Growth Value] ) * ( 1 - [Discount Cut Value] )
+
+Scenario Net Sales =
+[Scenario Gross Sales] - [Scenario Discounts]
+
+Scenario COGS =
+[Total COGS] * ( 1 + [Volume Growth Value] ) * ( 1 - [COGS Efficiency Value] )
+
+Scenario Profit =
+[Scenario Net Sales] - [Scenario COGS]
+
+Scenario Gross Profit % =
+DIVIDE ( [Scenario Profit], [Scenario Net Sales], 0 )
+
+Scenario Profit Uplift $ =
+[Scenario Profit] - [Total Profit]

@@ -1,0 +1,7 @@
+ProductKey,Product,Manufacturing Price,AvgSalePrice,MinSalePrice,MaxSalePrice,CostTier
+1,Amarilla,260,128.68,7,350,Premium
+2,Carretera,3,111.77,7,350,Value
+3,Montana,5,117.1,7,350,Value
+4,Paseo,10,108.18,7,350,Core
+5,VTT,250,138.59,7,350,Premium
+6,Velo,120,115.24,7,350,Mid-High
