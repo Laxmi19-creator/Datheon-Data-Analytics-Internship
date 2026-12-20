@@ -2,6 +2,9 @@
 
 Complete end-to-end portfolio repository for the **Datheon Data Analytics Internship** (`DT-2026-BJYYJ`), covering **4/4 completed projects**: exploratory data analysis, Star Schema BI modeling, DAX analytics, customer cohort/retention modeling, predictive churn scoring, corporate P&L variance analysis, and interactive What-If scenario forecasting.
 
+> 🚀 **Unified Interactive Dashboard (All 4 Tasks in One!):** Open [`index.html`](index.html) locally or enable GitHub Pages (`Settings → Pages → main / root`) for the live URL: `https://laxmi19-creator.github.io/Datheon-Data-Analytics-Internship/`  
+> 🎥 **LinkedIn Post & Video Recording Kit:** [`LINKEDIN_AND_VIDEO_GUIDE.md`](LINKEDIN_AND_VIDEO_GUIDE.md)
+
 ---
 
 ## Completed Tasks (4 / 4)
